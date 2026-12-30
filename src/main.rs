@@ -100,8 +100,7 @@ fn own_blobs(hub: &Path, repo: &Path) -> Vec<PathBuf> {
     link_targets(repo, &mut mine);
     let mut others = HashSet::new();
     for p in children(hub) {
-        let n = file_name(&p);
-        if p != repo && (n.starts_with("models--") || n.starts_with("datasets--") || n.starts_with("spaces--")) {
+        if p != repo && file_name(&p) != "blobs" {
             link_targets(&p, &mut others);
         }
     }
@@ -117,7 +116,7 @@ fn project_junk(dir: &Path, depth: u8, out: &mut Vec<PathBuf>) {
         }
         let n = file_name(&p);
         let junk = (n == "node_modules" && dir.join("package.json").is_file())
-            || (n == "target" && dir.join("Cargo.toml").is_file());
+            || (n == "target" && dir.join("Cargo.toml").is_file() && p.join("CACHEDIR.TAG").is_file());
         if junk {
             out.push(p);
         } else if depth > 0 && !n.starts_with('.') && n != "node_modules" && !n.ends_with(".app") {
@@ -165,7 +164,8 @@ fn scan(home: &Path) -> Vec<Item> {
         ("hyperframes-tts", "HyperFrames voice models", ".cache/hyperframes/tts", "Used for voice-over"),
         ("xcode-derived", "Xcode build data", "Library/Developer/Xcode/DerivedData", "Rebuilt by Xcode"),
     ] {
-        v.push(item(id, name, Safe, path, why, again, Remove));
+        let lose = if id == "xcode-derived" { "Xcode rebuilds it on the next build" } else { again };
+        v.push(item(id, name, Safe, path, why, lose, Remove));
     }
     v.push(item("cargo-cache", "Rust downloaded crates", Review, ".cargo/registry/cache", "Libraries cargo downloaded", "Offline Rust builds until downloaded again", Remove));
     v.push(item("cowork-vm", "Claude Cowork virtual machine", Review, "Library/Application Support/Claude/vm_bundles", "Runs Cowork tasks", "Anything saved only inside it; Cowork downloads it again", Remove));
@@ -346,7 +346,7 @@ fn confirm(yes: bool, question: &str) -> Result<(), String> {
 
 /// Is any file under this folder open in some program?
 fn in_use(p: &Path) -> bool {
-    Command::new("lsof").arg("-t").arg("+D").arg(p).output().map(|o| !o.stdout.is_empty()).unwrap_or(false)
+    Command::new("/usr/sbin/lsof").arg("-t").arg("+D").arg(p).output().map(|o| !o.stdout.is_empty()).unwrap_or(true)
 }
 
 fn delete(home: &Path, i: &Item) -> Result<(), String> {
@@ -460,7 +460,7 @@ fn list_apps() {
     }
 }
 
-fn uninstall(home: &Path, name: &str, yes: bool) -> Result<(), String> {
+fn uninstall(home: &Path, name: &str, yes: bool, dry: bool) -> Result<(), String> {
     if name.is_empty() || name.contains('/') || name.starts_with('.') {
         return Err("give an app name as shown by `safesweep apps`".into());
     }
@@ -491,6 +491,11 @@ fn uninstall(home: &Path, name: &str, yes: bool) -> Result<(), String> {
     }
     for t in &targets {
         println!("{:>9}  {}", human(du(t)), t.display());
+    }
+    println!("Note: an app's Containers and Application Support folders can hold documents you made in it.");
+    if dry {
+        println!("Dry run: nothing moved.");
+        return Ok(());
     }
     confirm(yes, "Move these to Trash?")?;
     let trash = home.join(".Trash");
@@ -542,7 +547,7 @@ fn checklist(rows: &[String]) -> io::Result<Option<Vec<usize>>> {
     result
 }
 
-fn pick(home: &Path) -> Result<(), String> {
+fn pick(home: &Path, dry: bool) -> Result<(), String> {
     if !io::stdin().is_terminal() {
         return Err("run `safesweep scan` here; the picker needs a terminal".into());
     }
@@ -563,7 +568,7 @@ fn pick(home: &Path) -> Result<(), String> {
     if ids.is_empty() {
         return Ok(());
     }
-    clean(home, &items, &ids, false, false)
+    clean(home, &items, &ids, false, dry)
 }
 
 fn same_content(a: &Path, b: &Path) -> io::Result<bool> {
@@ -584,7 +589,7 @@ fn files_by_size(dir: &Path, seen: &mut HashSet<(u64, u64)>, out: &mut BTreeMap<
     for p in children(dir) {
         let Ok(m) = fs::symlink_metadata(&p) else { continue };
         let n = file_name(&p);
-        if m.is_file() && m.len() >= 10_000_000 && seen.insert((m.dev(), m.ino())) {
+        if m.is_file() && m.len() >= 10_000_000 && m.blocks() > 0 && seen.insert((m.dev(), m.ino())) {
             out.entry(m.len()).or_default().push(p);
         } else if m.is_dir() && !n.starts_with('.') && n != "node_modules" && !n.ends_with(".app") && !n.ends_with("library") {
             files_by_size(&p, seen, out);
@@ -637,13 +642,19 @@ fn main() {
     let home = home();
     let rest: Vec<String> = args.iter().skip(1).cloned().collect();
     let result = match args.first().map(String::as_str) {
-        None => pick(&home),
+        None => pick(&home, dry),
         Some("scan") => {
             print_items(&home, &scan(&home), as_json);
             Ok(())
         }
         Some("clean") => clean(&home, &scan(&home), &rest, yes, dry),
-        Some("keep") if rest.len() == 1 => append(&home, "keep", &rest[0]).map_err(|e| e.to_string()),
+        Some("keep") if rest.len() == 1 => {
+            if scan(&home).iter().any(|i| i.id == rest[0]) {
+                append(&home, "keep", &rest[0]).map_err(|e| e.to_string())
+            } else {
+                Err(format!("unknown item: {} (nothing was added to the keep list)", rest[0]))
+            }
+        }
         Some("dups") => {
             dups(&home);
             Ok(())
@@ -652,7 +663,7 @@ fn main() {
             list_apps();
             Ok(())
         }
-        Some("uninstall") if !rest.is_empty() => uninstall(&home, &rest.join(" "), yes),
+        Some("uninstall") if !rest.is_empty() => uninstall(&home, &rest.join(" "), yes, dry),
         _ => {
             println!("{HELP}");
             Ok(())

@@ -36,7 +36,7 @@ Ask it: *"My Mac is full. Use safesweep."* The agent scans, explains the biggest
 | `safesweep clean <id>...` | Delete those items. `--yes` skips the question. |
 | `safesweep keep <id>` | Never delete this item. |
 | `safesweep apps` | Apps by size and last opened. |
-| `safesweep uninstall <name>` | Move an app and its leftovers to the Trash. |
+| `safesweep uninstall <name>` | Move an app and its leftovers to the Trash. Read the list first: an app's folders can hold documents you made in it. |
 | `safesweep dups` | Files with identical content. Lists only. |
 
 ## What it looks at
@@ -58,7 +58,7 @@ Ask it: *"My Mac is full. Use safesweep."* The agent scans, explains the biggest
 
 ## Tested
 
-- `cargo test`: 6 tests, all on a made-up home folder.
+- `cargo test`: 8 tests, all on a made-up home folder.
 - Skill run on made-up data in Claude Code, Codex and Antigravity. Gemini CLI is untested.
 
 ## Credits

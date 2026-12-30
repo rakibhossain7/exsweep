@@ -26,5 +26,5 @@ Never use `rm`, `mv`, `find -delete` or any other command to remove the user's f
 
 ## Apps
 `safesweep apps` lists apps by size. For removal, run `safesweep uninstall <name>` without `--yes`: it lists the app and
-its leftovers, then refuses. Show that list, get a yes, then add `--yes`. It moves them to Trash.
+its leftovers, then refuses. Show that list, warn that the app's folders can hold documents the user made in it, get a yes, then add `--yes`. It moves them to Trash.
 "Last opened: not recorded" does not mean unused.

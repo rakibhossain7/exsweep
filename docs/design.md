@@ -3,15 +3,15 @@
 "SafeSweep": clears what is known to be safe, asks about the rest.
 
 ## Why
-Pure Mac reported 3 to 5 GB to clean. Much of the large space was in developer and AI folders, and deciding about them needed an explanation of what each was and what deleting it loses.
+A cleaner app offered 3 to 5 GB to clean. Much of the large space was in developer and AI folders, and deciding about them needed an explanation of what each was and what deleting it loses.
 
 ## Goals
 - A Rust command-line tool that finds that space and deletes it safely.
 - A skill for Claude Code, Codex, Gemini CLI and Antigravity that explains each item, asks, and acts on the answer.
 - Report the real free space gained, not just folder sizes.
 
-## Not doing (first version)
-Window app, scheduled or automatic cleaning, duplicate finder, app uninstaller, anything needing `sudo`, Windows or Linux.
+## Not doing
+Window app, scheduled or automatic cleaning, anything needing `sudo`, Windows or Linux.
 
 A failure even if it works: it deletes something the user wanted.
 
@@ -43,7 +43,7 @@ Each item has: id, name, size, tier, why it is there, what you lose, last change
 | `uv` cache, default and per-app | Safe | `uv cache clean` |
 | npm download cache (`_cacache` only, not `_npx`) | Safe | delete |
 | Chrome cache (not the profile) | Safe | delete |
-| Claude app cache and old update files | Safe | delete; skip files in use |
+| Claude app cache and old update files | Safe | delete |
 | HyperFrames browser and models (not `history`) | Safe | delete |
 | Hugging Face models, one item each | Download again | see below |
 | Claude Cowork virtual machine | Download again | refuse if in use |

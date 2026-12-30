@@ -127,3 +127,26 @@ fn dups_lists_identical_files_only() {
     assert!(out.contains("2 copies") && out.contains("Downloads/b") && !out.contains("Downloads/c"), "{out}");
     assert!(h.join("Downloads/b").exists());
 }
+
+#[test]
+fn dry_run_covers_uninstall() {
+    let h = home("dry");
+    fs::create_dir_all(h.join("Applications/Demo.app/Contents")).unwrap();
+    let (ok, out) = run(&h, &["uninstall", "Demo", "--yes", "--dry-run"]);
+    assert!(ok, "{out}");
+    assert!(h.join("Applications/Demo.app").exists());
+}
+
+#[test]
+fn only_cargo_targets_and_known_keep_ids() {
+    let h = home("target");
+    for p in ["real", "source"] {
+        put(&h.join("Projects").join(p).join("Cargo.toml"));
+        put(&h.join("Projects").join(p).join("target/a"));
+    }
+    put(&h.join("Projects/real/target/CACHEDIR.TAG"));
+    let (_, out) = run(&h, &["scan", "--json"]);
+    assert!(out.contains("project:Projects/real/target") && !out.contains("project:Projects/source/target"), "{out}");
+    assert!(!run(&h, &["keep", "typo"]).0);
+    assert!(run(&h, &["keep", "project:Projects/real/target"]).0);
+}

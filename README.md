@@ -1,0 +1,84 @@
+# SafeSweep
+
+**It explains first. You choose.**
+
+SafeSweep finds what is filling your Mac, says what each item is and what you lose if it goes, and deletes only what you approve. It is a small Rust tool plus a skill that lets an AI coding agent walk you through it.
+
+**macOS only.**
+
+## Why
+
+A cleaner app offered to free only 3 to 5 GB on a nearly full Mac. Much of the rest was developer and AI folders (package caches, downloaded models), and deciding about them needs an explanation, not a "Clean" button.
+
+## Install
+
+Needs [Rust](https://rustup.rs).
+
+```sh
+git clone https://github.com/rakibhossain7/safesweep
+cd safesweep
+./install.sh
+```
+
+This builds the tool into `~/.cargo/bin/safesweep` and links the skill for Claude Code (`~/.claude/skills`), for agents that read `~/.agents/skills`, and for Antigravity (`~/.gemini/config/skills`). Keep the cloned folder: the skill is linked to it.
+
+## Use with an AI agent
+
+Ask it: *"My Mac is full. Use safesweep."* The agent scans, explains the biggest items a few at a time, asks what to delete or keep, and reports the real space gained.
+
+## Use on its own
+
+| Command | What it does |
+|---|---|
+| `safesweep` | Scan, then tick items with the arrow keys and space. Asks before deleting. |
+| `safesweep scan [--json]` | List only. Changes nothing. |
+| `safesweep clean <id>... --dry-run` | Show what would be deleted. |
+| `safesweep clean <id>...` | Delete those items. `--yes` skips the question. |
+| `safesweep keep <id>` | Never delete this item. |
+| `safesweep apps` | Apps by size and last opened. |
+| `safesweep uninstall <name>` | Move an app and its leftovers to the Trash. |
+| `safesweep dups` | Files with identical content. Lists only. |
+
+## What it looks at
+
+| Tier | Examples | Deletes? |
+|---|---|---|
+| safe (rebuilds itself) | uv, npm, pip, Homebrew, Chrome, Claude app and HyperFrames caches, Xcode build data | Yes, when named |
+| review (you lose something) | Hugging Face models, `node_modules` and Rust `target` folders, cargo crates, Claude Cowork virtual machine, Trash | Yes, when named |
+| listed (yours or unknown) | Large files and folders, Anaconda, Miniconda | Never |
+
+## Safety, and its limits
+
+- `clean` takes item ids, never file paths. A link that leads somewhere else is not followed.
+- **`clean` deletes permanently.** Only `uninstall` uses the Trash.
+- History is written to `~/.safesweep/history.log`; your keep list is `~/.safesweep/keep`.
+- The tool makes no network calls of its own. When it runs `uv cache clean`, `uv` does that step.
+- **With an AI agent, folder names and sizes from the scan are sent to the company that runs the agent.**
+- An agent with terminal access could ignore the skill and delete files itself. The tool cannot prevent that.
+
+## Tested
+
+- `cargo test`: 6 tests, all on a made-up home folder.
+- Skill run on made-up data in Claude Code, Codex and Antigravity. Gemini CLI is untested.
+
+## Credits
+
+Ideas borrowed, no code copied:
+
+| Idea | From |
+|---|---|
+| Preview before deleting, keep list, history log | [Mole](https://github.com/tw93/Mole) |
+| Project build folders | Mole, [kondo](https://github.com/tbillington/kondo) |
+| Uninstall with leftovers | CleanMyMac, [Pearcleaner](https://github.com/alienator88/Pearcleaner) |
+| Common cache locations | CleanMyMac, [PureMac](https://github.com/momenbasel/PureMac) |
+
+## To do
+
+- [ ] Run the skill in Gemini CLI.
+- [ ] Add more cache locations (suggestions welcome).
+- [ ] Ready-made binary, so Rust is not needed.
+- [ ] Demo video.
+
+## License
+
+[MIT](LICENSE)

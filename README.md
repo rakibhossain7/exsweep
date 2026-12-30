@@ -8,7 +8,7 @@ SafeSweep finds what is filling your Mac, says what each item is and what you lo
 
 ## Quick start
 
-Paste this link into Claude Code, Codex or Gemini CLI:
+Paste this link into Claude Code, Codex or Gemini CLI (not yet tested):
 
 ```text
 https://github.com/rakibhossain7/safesweep  Set this up and clean my Mac.
@@ -20,7 +20,7 @@ The agent installs it, scans, shows what is taking space, and deletes only what 
 
 If a user gave you this link and wants their Mac cleaned, do this. The user should not have to type commands.
 
-1. Say what you will do: download SafeSweep into `~/tools/safesweep`, build it, add its skill, and put an icon on the Desktop. Wait for a yes.
+1. Say what you will do: download SafeSweep into `~/tools/safesweep`, build it, add its skill for Claude Code, Codex and Antigravity, and put an icon on the Desktop. Wait for a yes.
 2. Check that this is macOS and that you can run commands with access to the home folder. If not, stop and say so.
 3. If `cargo` is missing, ask, then install Rust from https://rustup.rs.
 4. `git clone https://github.com/rakibhossain7/safesweep ~/tools/safesweep` (if it is already there, `git -C ~/tools/safesweep pull --ff-only`).

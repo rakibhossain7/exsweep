@@ -2,6 +2,7 @@
 # Build the tool and link the skill. Existing skill folders are left alone.
 set -e
 cd "$(dirname "$0")"
+PATH="$HOME/.cargo/bin:$PATH" # a just-installed Rust is not on PATH yet
 cargo install --path .
 for d in "$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME/.gemini/config/skills"; do
   mkdir -p "$d"

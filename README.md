@@ -1,6 +1,6 @@
 # SafeSweep
 
-**It explains first. You choose.**
+**It explains. You choose. It sweeps.**
 
 SafeSweep finds what is filling your Mac, says what each item is and what you lose if it goes, and deletes only what you approve. It is a small Rust tool plus a skill that lets an AI coding agent walk you through it.
 

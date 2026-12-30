@@ -8,13 +8,24 @@ SafeSweep finds what is filling your Mac, says what each item is and what you lo
 
 ## Quick start
 
-Paste this into Claude Code:
+Paste this link into Claude Code, Codex or Gemini CLI:
 
 ```text
-Install SafeSweep from https://github.com/rakibhossain7/safesweep (check the code first, and install Rust if I don't have it).
+https://github.com/rakibhossain7/safesweep  Set this up and clean my Mac.
 ```
 
-Then, in a new chat, say: **My Mac is full. Use safesweep.**
+The agent installs it, scans, shows what is taking space, and deletes only what you pick.
+
+## For AI agents
+
+If a user gave you this link and wants their Mac cleaned, do this. The user should not have to type commands.
+
+1. Say what you will do: download SafeSweep into `~/tools/safesweep`, build it, add its skill, and put an icon on the Desktop. Wait for a yes.
+2. Check that this is macOS and that you can run commands with access to the home folder. If not, stop and say so.
+3. If `cargo` is missing, ask, then install Rust from https://rustup.rs.
+4. `git clone https://github.com/rakibhossain7/safesweep ~/tools/safesweep` (if it is already there, `git -C ~/tools/safesweep pull --ff-only`).
+5. Look through `install.sh` and `src/main.rs`, then run `~/tools/safesweep/install.sh`.
+6. Read `~/tools/safesweep/skill/SKILL.md` and follow it now, in this same chat.
 
 ## Why
 

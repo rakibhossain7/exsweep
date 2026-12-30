@@ -24,6 +24,16 @@ A yes covers only those items, once.
 
 If you cannot run commands, or the scan cannot see their home folder, do not paste commands at them. Say: "I can't see your whole Mac from here. Double-click **SafeSweep** on your Desktop and use the arrow keys."
 
+## Then, one stage at a time
+After the first cleanup, offer the next stage and wait. Say which stage this is, such as "Stage 2 of 5".
+1. Big items (above)
+2. Deep clean
+3. Leftovers and empty folders
+4. Apps not used lately (`apps` shows last opened)
+5. Security and updates
+
+Each stage: show, they pick, confirm, do, report. They can reply `skip` or `stop` at any point. At the end, give free space before and after.
+
 ## Other requests
 Same rule: show a numbered list, take numbers, confirm with yes or no. Add `</dev/null` to commands without `--yes`.
 

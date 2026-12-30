@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn home(name: &str) -> PathBuf {
-    let h = std::env::temp_dir().join(format!("safesweep-test-{name}-{}", std::process::id()));
+    let h = std::env::temp_dir().join(format!("exsweep-test-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&h);
     fs::create_dir_all(&h).unwrap();
     h.canonicalize().unwrap()
@@ -17,10 +17,10 @@ fn put(p: &Path) {
 }
 
 fn run(h: &Path, args: &[&str]) -> (bool, String) {
-    let o = Command::new(env!("CARGO_BIN_EXE_safesweep"))
+    let o = Command::new(env!("CARGO_BIN_EXE_exsweep"))
         .args(args)
-        .env("SAFESWEEP_HOME", h)
-        .env("SAFESWEEP_APPS", h.join("Applications"))
+        .env("EXSWEEP_HOME", h)
+        .env("EXSWEEP_APPS", h.join("Applications"))
         .env("PATH", "/usr/bin:/bin") // no real uv in tests
         .stdin(std::process::Stdio::null())
         .output()
@@ -56,11 +56,11 @@ fn clean_needs_yes_and_honours_dry_run_and_keep() {
     assert!(run(&h, &["keep", "npm"]).0);
     assert!(!run(&h, &["clean", "npm", "--yes"]).0);
     assert!(f.exists());
-    fs::remove_file(h.join(".safesweep/keep")).unwrap();
+    fs::remove_file(h.join(".exsweep/keep")).unwrap();
     let (ok, out) = run(&h, &["clean", "npm", "--yes"]);
     assert!(ok, "{out}");
     assert!(!f.exists() && h.join(".npm/_npx/keep").exists());
-    assert!(fs::read_to_string(h.join(".safesweep/history.log")).unwrap().contains("npm"));
+    assert!(fs::read_to_string(h.join(".exsweep/history.log")).unwrap().contains("npm"));
 }
 
 #[test]

@@ -2,7 +2,7 @@
 """Drive the menus in a real terminal on a made-up home. Run: cargo build && python3 tests/menu.py"""
 import os, pty, select, shutil, tempfile, time
 
-BIN = os.path.join(os.path.dirname(__file__), "..", "target", "debug", "safesweep")
+BIN = os.path.join(os.path.dirname(__file__), "..", "target", "debug", "exsweep")
 UP, DOWN, ENTER, SPACE = b"\x1b[A", b"\x1b[B", b"\r", b" "
 
 def run(args, keys):
@@ -11,7 +11,7 @@ def run(args, keys):
     os.makedirs(f"{home}/Applications")
     pid, fd = pty.fork()
     if pid == 0:
-        os.execve(BIN, [BIN, *args], {"SAFESWEEP_HOME": home, "SAFESWEEP_APPS": f"{home}/Applications", "PATH": "/usr/bin:/bin"})
+        os.execve(BIN, [BIN, *args], {"EXSWEEP_HOME": home, "EXSWEEP_APPS": f"{home}/Applications", "PATH": "/usr/bin:/bin"})
     out = b""
     def read(t):
         nonlocal out
@@ -24,7 +24,7 @@ def run(args, keys):
     for k in keys:
         os.write(fd, k); read(.3)
     os.kill(pid, 9); os.waitpid(pid, 0)
-    kept = f"{home}/.safesweep/keep"
+    kept = f"{home}/.exsweep/keep"
     r = (os.path.exists(f"{home}/.npm/_cacache/a"), open(kept).read() if os.path.exists(kept) else "", out.decode(errors="replace"))
     shutil.rmtree(home)
     return r

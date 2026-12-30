@@ -1,9 +1,9 @@
 [package]
-name = "safesweep"
+name = "exsweep"
 version = "0.1.0"
 edition = "2021"
 description = "Find what fills your Mac, explain it, delete only what you approve"
 license = "MIT"
-repository = "https://github.com/rakibhossain7/safesweep"
+repository = "https://github.com/rakibhossain7/exsweep"
 
 [dependencies]

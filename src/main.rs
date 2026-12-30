@@ -1,4 +1,4 @@
-//! safesweep: find what is filling this Mac, explain it, delete only known items.
+//! exsweep: find what is filling this Mac, explain it, delete only known items.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -36,12 +36,12 @@ struct Item {
 }
 
 fn home() -> PathBuf {
-    let h = std::env::var_os("SAFESWEEP_HOME").or_else(|| std::env::var_os("HOME")).expect("HOME not set");
+    let h = std::env::var_os("EXSWEEP_HOME").or_else(|| std::env::var_os("HOME")).expect("HOME not set");
     fs::canonicalize(h).expect("home folder not found")
 }
 
 fn apps_dir() -> PathBuf {
-    std::env::var_os("SAFESWEEP_APPS").map(PathBuf::from).unwrap_or_else(|| "/Applications".into())
+    std::env::var_os("EXSWEEP_APPS").map(PathBuf::from).unwrap_or_else(|| "/Applications".into())
 }
 
 /// Disk blocks used, without following links; hard links counted once.
@@ -194,7 +194,7 @@ fn scan(home: &Path, deep: bool) -> Vec<Item> {
     v.push(item("trash", "Trash", Review, ".Trash", "Files you already threw away", "Those files, permanently", Remove));
 
     for (name, p) in [("Anaconda", "/opt/anaconda3"), ("Miniconda", "/opt/miniconda3")] {
-        if std::env::var_os("SAFESWEEP_HOME").is_none() && Path::new(p).is_dir() {
+        if std::env::var_os("EXSWEEP_HOME").is_none() && Path::new(p).is_dir() {
             v.push(item(&name.to_lowercase(), name, Listed, p, "A Python install", "Your Python and its packages", Never));
         }
     }
@@ -210,7 +210,7 @@ fn scan(home: &Path, deep: bool) -> Vec<Item> {
         for p in children(&home.join(top)) {
             if p.is_dir() {
                 let r = rel(&p);
-                v.push(item(&format!("folder:{r}"), &r, Listed, &r, "A large folder; check before touching", "Unknown to safesweep", Never));
+                v.push(item(&format!("folder:{r}"), &r, Listed, &r, "A large folder; check before touching", "Unknown to exsweep", Never));
             }
         }
     }
@@ -371,7 +371,7 @@ fn print_items(home: &Path, items: &[Item], as_json: bool) {
 }
 
 fn state_file(home: &Path, name: &str) -> PathBuf {
-    home.join(".safesweep").join(name)
+    home.join(".exsweep").join(name)
 }
 
 fn kept(home: &Path) -> HashSet<String> {
@@ -379,7 +379,7 @@ fn kept(home: &Path) -> HashSet<String> {
 }
 
 fn append(home: &Path, name: &str, line: &str) -> io::Result<()> {
-    fs::create_dir_all(home.join(".safesweep"))?;
+    fs::create_dir_all(home.join(".exsweep"))?;
     writeln!(fs::OpenOptions::new().create(true).append(true).open(state_file(home, name))?, "{line}")
 }
 
@@ -450,10 +450,10 @@ fn clean(home: &Path, items: &[Item], ids: &[String], yes: bool, dry: bool) -> R
     for id in ids {
         let i = items.iter().find(|i| &i.id == id).ok_or(format!("unknown item: {id} (nothing deleted)"))?;
         if i.tier == Tier::Listed {
-            return Err(format!("{id} is yours or unknown; safesweep never deletes it"));
+            return Err(format!("{id} is yours or unknown; exsweep never deletes it"));
         }
         if keep.contains(id) {
-            return Err(format!("{id} is on your keep list (~/.safesweep/keep)"));
+            return Err(format!("{id} is on your keep list (~/.exsweep/keep)"));
         }
         chosen.push(i);
     }
@@ -517,7 +517,7 @@ fn app_row((size, name, used): &(u64, String, String)) -> String {
 
 fn uninstall(home: &Path, name: &str, yes: bool, dry: bool) -> Result<(), String> {
     if name.is_empty() || name.contains('/') || name.starts_with('.') {
-        return Err("give an app name as shown by `safesweep apps`".into());
+        return Err("give an app name as shown by `exsweep apps`".into());
     }
     let app = apps_dir().join(format!("{}.app", name.trim_end_matches(".app")));
     if !fs::symlink_metadata(&app).map(|m| m.is_dir()).unwrap_or(false) {
@@ -570,7 +570,7 @@ fn to_trash(home: &Path, targets: &[PathBuf]) -> Result<(), String> {
 }
 
 fn made_up_home() -> bool {
-    std::env::var_os("SAFESWEEP_HOME").is_some()
+    std::env::var_os("EXSWEEP_HOME").is_some()
 }
 
 /// Bundle ids of the apps that are installed now.
@@ -818,7 +818,7 @@ fn apps_menu(home: &Path, dry: bool) -> Result<(), String> {
                 let names: Vec<String> = tick("Tick what to install.", &rows)?.into_iter().map(|i| TOOLS[i].0.to_string()).collect();
                 if !names.is_empty() {
                     if let Err(e) = install(&names, false, dry) {
-                        println!("safesweep: {e}");
+                        println!("exsweep: {e}");
                     }
                     pause();
                 }
@@ -837,7 +837,7 @@ fn pick_app(home: &Path, list: &[(u64, String, String)], dry: bool) -> Result<()
     let rows: Vec<String> = list.iter().map(app_row).collect();
     if let Some(v) = select("Which app should go?", &rows, false).map_err(|e| e.to_string())? {
         if let Err(e) = uninstall(home, &list[v[0]].1, false, dry) {
-            println!("safesweep: {e}");
+            println!("exsweep: {e}");
         }
         pause();
     }
@@ -961,7 +961,7 @@ fn free_up(home: &Path, dry: bool, deep: bool) -> Result<(), String> {
 fn keep_new(home: &Path) -> Result<(), String> {
     let (items, open) = deletable(home, true);
     let rows: Vec<String> = open.iter().map(|&n| item_row(&items[n])).collect();
-    for i in tick("Tick what safesweep should never delete.", &rows)? {
+    for i in tick("Tick what exsweep should never delete.", &rows)? {
         append(home, "keep", &items[open[i]].id).map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -991,10 +991,10 @@ fn keep_menu(home: &Path) -> Result<(), String> {
 
 fn menu(home: &Path, dry: bool) -> Result<(), String> {
     if !io::stdin().is_terminal() {
-        return Err("run `safesweep scan` here; the menu needs a terminal".into());
+        return Err("run `exsweep scan` here; the menu needs a terminal".into());
     }
     loop {
-        let title = format!("SafeSweep{}   Free: {}", if dry { " (dry run)" } else { "" }, human(free_bytes(home).unwrap_or(0)));
+        let title = format!("ExSweep{}   Free: {}", if dry { " (dry run)" } else { "" }, human(free_bytes(home).unwrap_or(0)));
         let options = ["Free up space", "Deep clean", "Leftovers from removed apps", "Empty folders", "Apps", "Security and updates", "Find duplicate files", "Keep list", "Quit"];
         let result = match choose(&title, &options)? {
             Some(0) => free_up(home, dry, false),
@@ -1011,7 +1011,7 @@ fn menu(home: &Path, dry: bool) -> Result<(), String> {
                     _ => keep_menu(home),
                 };
                 if let Err(e) = r {
-                    println!("safesweep: {e}");
+                    println!("exsweep: {e}");
                     pause();
                 }
                 continue;
@@ -1024,7 +1024,7 @@ fn menu(home: &Path, dry: bool) -> Result<(), String> {
             _ => return Ok(()),
         };
         if let Err(e) = result {
-            println!("safesweep: {e}");
+            println!("exsweep: {e}");
         }
         pause();
     }
@@ -1081,18 +1081,18 @@ fn dups(home: &Path) {
     println!("\nExtra copies: up to {}. Nothing was deleted; macOS copies can share space.", human(extra));
 }
 
-const HELP: &str = "safesweep: see what fills your Mac and clear it safely
-  safesweep                          menu: arrow keys to choose, space to tick
-  safesweep scan [--deep] [--json]   list only, changes nothing
-  safesweep leftovers [path...]      files of apps no longer installed (to Trash)
-  safesweep empty [path...]          empty folders (to Trash)
-  safesweep check                    protections, updates, startup items (read-only)
-  safesweep install <tool>...        well-known free tools, via Homebrew
-  safesweep clean <id>... [--dry-run] [--yes]
-  safesweep keep <id>                never delete this item
-  safesweep dups                 files with identical content (lists only)
-  safesweep apps                     apps by size and last opened
-  safesweep uninstall <name> [--yes] move an app and its leftovers to Trash";
+const HELP: &str = "exsweep: see what fills your Mac and clear it safely
+  exsweep                          menu: arrow keys to choose, space to tick
+  exsweep scan [--deep] [--json]   list only, changes nothing
+  exsweep leftovers [path...]      files of apps no longer installed (to Trash)
+  exsweep empty [path...]          empty folders (to Trash)
+  exsweep check                    protections, updates, startup items (read-only)
+  exsweep install <tool>...        well-known free tools, via Homebrew
+  exsweep clean <id>... [--dry-run] [--yes]
+  exsweep keep <id>                never delete this item
+  exsweep dups                 files with identical content (lists only)
+  exsweep apps                     apps by size and last opened
+  exsweep uninstall <name> [--yes] move an app and its leftovers to Trash";
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -1143,7 +1143,7 @@ fn main() {
         }
     };
     if let Err(e) = result {
-        eprintln!("safesweep: {e}");
+        eprintln!("exsweep: {e}");
         std::process::exit(1);
     }
 }

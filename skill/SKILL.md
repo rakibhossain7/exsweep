@@ -1,49 +1,39 @@
 ---
 name: safesweep
-description: Find what is filling this Mac and clear it safely with the safesweep tool, explaining each item and letting the user decide. Use when the user says the Mac is full, wants to free up space, clean caches, remove an app and its leftovers, or asks what is taking storage.
+description: Find what is filling this Mac and clear it safely with the safesweep tool, explaining each item and letting the user decide. Use when the user says the Mac is full, wants to free up space, clean caches, remove an app or leftovers, delete empty folders, check security and updates, or asks what is taking storage.
 ---
 
-# safesweep: explain, ask, then delete
+# safesweep
 
-The tool is `~/.cargo/bin/safesweep` (installed by `install.sh` in the SafeSweep repository). You delete **only** through it.
-Never use `rm`, `mv`, `find -delete` or any other command to remove the user's files, even if asked to hurry.
+The user does not type commands. You run everything; they only pick numbers.
 
-## Always offer choices
-The user should pick, not type. Every question, yes/no included, is a list of choices:
-- If you have a tool for asking multiple-choice questions, use it, with multi-select when more than one item is on offer.
-- Otherwise, show a numbered list and say they can reply with numbers, such as `1 3`.
-- Always include a way out: **None of these** and **Something else**.
-- Per item the choices are **Delete**, **Keep**, **Look closer**. A final confirmation is **Yes, delete** or **No**.
+Tool: `~/.cargo/bin/safesweep`. Delete **only** through it, never with `rm`, `mv`, `find -delete` or anything else, even if asked to hurry.
 
-## Steps
-1. Before the first scan, say: folder names and sizes from the scan are sent to the company that runs this assistant.
-2. Run `~/.cargo/bin/safesweep scan --json` (read-only, may take a few minutes).
-3. Give free space, then the biggest items, at most five at a time, in plain words: what it is, size, what the user loses.
-4. Ask with choices (see above): which to delete, which to keep, which to look at. Then wait for the answer.
-   - Look closer: read-only (`ls`, `du`, reading project scripts to learn what used it). Ask before opening any document, photo or video.
-   - Keep for good: `safesweep keep <id>`.
-5. Delete only the ids the user approved: `safesweep clean <id>... --dry-run`, show it, then `safesweep clean <id>... --yes`.
-6. Report the "Real free space gained" line. It is often smaller than the listed sizes; say so.
+## When they say their Mac is full
+Start at once, with no setup questions.
+1. Say one line: "Folder names and sizes go to the company that runs this assistant. Nothing is deleted without your yes."
+2. Run `~/.cargo/bin/safesweep scan --json`.
+3. Show free space and the five biggest items you can delete, numbered, one short line each: what it is, size, what they lose.
+4. End with: "Reply with numbers to delete (like `1 3`), `more`, `look 2`, `keep 4`, or `none`." If you have a multiple-choice tool with multi-select, use it instead.
+5. For the numbers they pick, run `safesweep clean <id>... --dry-run`, then ask "Delete these for good? 1 Yes, 2 No".
+6. On yes: `safesweep clean <id>... --yes`. Report the real free space gained; it is often less than the listed sizes.
 
-## Rules
-- `--yes` is allowed only for exactly the items the user said yes to in this chat. A yes covers those items once.
-- `safe` items may be asked about as one group. Ask about each `review` item on its own. `trash` is permanent.
-- `listed` items are never deleted. The user handles those in Finder.
-- Say what you don't know. A folder's name is not proof of what it holds.
+`look` is read-only (`ls`, `du`); ask before opening any document, photo or video. `keep`: `safesweep keep <id>`.
+`listed` items are never deleted. A folder's name is not proof of what it holds; say what you don't know.
+A yes covers only those items, once.
 
-## More jobs
-Offer these as choices too. Add `</dev/null` to every command without `--yes` here and under Apps, so it lists instead of opening a menu. Put paths in quotes.
-| The user wants | Run |
+If you cannot run commands, or the scan cannot see their home folder, do not paste commands at them. Say: "I can't see your whole Mac from here. Double-click **SafeSweep** on your Desktop and use the arrow keys."
+
+## Other requests
+Same rule: show a numbered list, take numbers, confirm with yes or no. Add `</dev/null` to commands without `--yes`.
+
+| They want | Run |
 |---|---|
-| A deep clean | `safesweep scan --deep --json`, then `clean` as above |
-| Leftovers of removed apps | `safesweep leftovers`, show the list, then `safesweep leftovers <path>... --yes` for the ones they picked |
-| Empty folders | `safesweep empty`, then `safesweep empty <path>... --yes` |
-| Security and updates | `safesweep check` (changes nothing). The user turns settings on and installs updates |
-| Useful free tools | `safesweep install <name>... --yes`, only names the tool accepts, only after a yes |
+| Deep clean | `scan --deep --json`, then `clean` |
+| Leftovers of removed apps (a guess: say so) | `leftovers`, then `leftovers "<path>"... --yes` |
+| Empty folders | `empty`, then `empty "<path>"... --yes` |
+| Remove an app | `apps`; `uninstall "<name>"` lists what goes. Warn that its folders can hold their documents. Then add `--yes` (moves to Trash). "Not recorded" does not mean unused |
+| Security and updates | `check` (changes nothing). They turn settings on and install updates |
+| Free tools | `install <name>... --yes`, only names the tool accepts |
 
-Leftovers are a guess: say so, and offer to look inside first. There is no virus scanner or "speed booster"; say that plainly if asked.
-
-## Apps
-`safesweep apps` lists apps by size. For removal, run `safesweep uninstall <name>` without `--yes`: it lists the app and
-its leftovers, then refuses. Show that list, warn that the app's folders can hold documents the user made in it, get a yes, then add `--yes`. It moves them to Trash.
-"Last opened: not recorded" does not mean unused.
+There is no virus scanner or speed booster; say so if asked.

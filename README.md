@@ -20,6 +20,10 @@ Then, in a new chat, say: **My Mac is full. Use safesweep.**
 
 A cleaner app offered to free only 3 to 5 GB on a nearly full Mac. Much of the rest was developer and AI folders (package caches, downloaded models), and deciding about them needs an explanation, not a "Clean" button.
 
+## No typing
+
+The installer puts **SafeSweep** on your Desktop. Double-click it, then use the arrow keys, Space and Enter.
+
 ## Install by hand
 
 Needs [Rust](https://rustup.rs).

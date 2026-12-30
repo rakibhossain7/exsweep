@@ -11,3 +11,9 @@ for d in "$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME/.gemini/config/ski
     ln -s "$PWD/skill" "$d/safesweep" && echo "linked $d/safesweep"
   fi
 done
+
+# a double-click way in, for people who do not want to type
+icon="$HOME/Desktop/SafeSweep.command"
+if [ ! -e "$icon" ]; then
+  printf '#!/bin/sh\nexec "$HOME/.cargo/bin/safesweep"\n' > "$icon" && chmod +x "$icon" && echo "added $icon"
+fi

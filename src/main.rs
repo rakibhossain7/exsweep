@@ -330,18 +330,17 @@ fn append(home: &Path, name: &str, line: &str) -> io::Result<()> {
     writeln!(fs::OpenOptions::new().create(true).append(true).open(state_file(home, name))?, "{line}")
 }
 
-fn confirm(yes: bool, question: &str) -> Result<(), String> {
+fn confirm(yes: bool, question: &str, details: &str, yes_label: &str) -> Result<(), String> {
     if yes {
         return Ok(());
     }
     if !io::stdin().is_terminal() {
         return Err("not deleting: no terminal to ask in. Add --yes only after the user agreed.".into());
     }
-    print!("{question} Type yes: ");
-    io::stdout().flush().ok();
-    let mut a = String::new();
-    io::stdin().read_line(&mut a).map_err(|e| e.to_string())?;
-    if a.trim() == "yes" { Ok(()) } else { Err("cancelled, nothing deleted".into()) }
+    match choose(&format!("{details}\n{question}"), &["No, cancel", yes_label])? {
+        Some(1) => Ok(()),
+        _ => Err("cancelled, nothing deleted".into()),
+    }
 }
 
 /// Is any file under this folder open in some program?
@@ -407,14 +406,13 @@ fn clean(home: &Path, items: &[Item], ids: &[String], yes: bool, dry: bool) -> R
     if chosen.is_empty() {
         return Err("name at least one item id".into());
     }
-    for i in &chosen {
-        println!("{:>9}  {}  (lose: {})", human(i.size), i.id, i.lose);
-    }
+    let details: String = chosen.iter().map(|i| format!("{:>9}  {}  (lose: {})\n", human(i.size), i.id, i.lose)).collect();
+    print!("{details}");
     if dry {
         println!("Dry run: nothing deleted.");
         return Ok(());
     }
-    confirm(yes, "Delete permanently?")?;
+    confirm(yes, "Delete permanently?", &details, "Yes, delete permanently")?;
     let before = free_bytes(home);
     let mut failed = 0;
     for i in chosen {
@@ -443,7 +441,7 @@ fn plist_value(app: &Path, key: &str) -> Option<String> {
     o.status.success().then(|| String::from_utf8_lossy(&o.stdout).trim().to_string())
 }
 
-fn list_apps() {
+fn apps() -> Vec<(u64, String, String)> {
     let mut apps: Vec<(u64, String, String)> = children(&apps_dir())
         .into_iter()
         .filter(|p| p.extension().is_some_and(|e| e == "app"))
@@ -454,10 +452,12 @@ fn list_apps() {
         })
         .collect();
     apps.sort_by(|a, b| b.0.cmp(&a.0));
-    for (size, name, used) in apps {
-        let used = if used.starts_with('2') { used } else { "not recorded".into() };
-        println!("{:>9}  {name}  (last opened: {used})", human(size));
-    }
+    apps
+}
+
+fn app_row((size, name, used): &(u64, String, String)) -> String {
+    let used = if used.starts_with('2') { used.as_str() } else { "not recorded" };
+    format!("{:>9}  {name}  (last opened: {used})", human(*size))
 }
 
 fn uninstall(home: &Path, name: &str, yes: bool, dry: bool) -> Result<(), String> {
@@ -489,15 +489,14 @@ fn uninstall(home: &Path, name: &str, yes: bool, dry: bool) -> Result<(), String
             }
         }
     }
-    for t in &targets {
-        println!("{:>9}  {}", human(du(t)), t.display());
-    }
-    println!("Note: an app's Containers and Application Support folders can hold documents you made in it.");
+    let mut details: String = targets.iter().map(|t| format!("{:>9}  {}\n", human(du(t)), t.display())).collect();
+    details.push_str("Note: an app's Containers and Application Support folders can hold documents you made in it.\n");
+    print!("{details}");
     if dry {
         println!("Dry run: nothing moved.");
         return Ok(());
     }
-    confirm(yes, "Move these to Trash?")?;
+    confirm(yes, "Move these to Trash?", &details, "Yes, move to Trash")?;
     let trash = home.join(".Trash");
     fs::create_dir_all(&trash).map_err(|e| e.to_string())?;
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
@@ -514,20 +513,28 @@ fn stty(args: &[&str]) {
     Command::new("stty").args(args).status().ok();
 }
 
-/// Arrow-key checklist. None means the user quit.
-fn checklist(rows: &[String]) -> io::Result<Option<Vec<usize>>> {
+/// Arrow-key list. `multi` ticks rows with space; otherwise enter picks the highlighted row. None means back.
+fn select(title: &str, rows: &[String], multi: bool) -> io::Result<Option<Vec<usize>>> {
+    if rows.is_empty() {
+        return Ok(None);
+    }
     let mut on = vec![false; rows.len()];
     let (mut at, mut top) = (0usize, 0usize);
     // -isig: Ctrl-C arrives as a byte, so the terminal is always restored
     stty(&["-icanon", "-echo", "-isig", "min", "1"]);
     let mut key = [0u8; 8];
+    let help = if multi { "Up/down move, space tick, a all, enter continue, q back" } else { "Up/down move, enter choose, q back" };
     let result = loop {
         top = top.clamp(at.saturating_sub(14), at);
-        print!("\x1b[2J\x1b[HUp/down move, space tick, enter delete ticked, q quit\n\n");
+        print!("\x1b[2J\x1b[H{title}\n\n");
         for (i, row) in rows.iter().enumerate().skip(top).take(15) {
-            println!("{} [{}] {row}", if i == at { ">" } else { " " }, if on[i] { "x" } else { " " });
+            let tick = if !multi { "" } else if on[i] { "[x] " } else { "[ ] " };
+            println!("{} {tick}{row}", if i == at { ">" } else { " " });
         }
-        println!("\n{} of {}, {} ticked", at + 1, rows.len(), on.iter().filter(|t| **t).count());
+        if multi {
+            println!("\n{} of {}, {} ticked", at + 1, rows.len(), on.iter().filter(|t| **t).count());
+        }
+        println!("\n{help}");
         io::stdout().flush()?;
         let n = match io::stdin().read(&mut key) {
             Ok(0) => break Ok(None),
@@ -537,8 +544,12 @@ fn checklist(rows: &[String]) -> io::Result<Option<Vec<usize>>> {
         match &key[..n] {
             b"\x1b[A" | b"k" => at = at.saturating_sub(1),
             b"\x1b[B" | b"j" => at = (at + 1).min(rows.len() - 1),
-            b" " => on[at] = !on[at],
-            b"\n" | b"\r" => break Ok(Some((0..rows.len()).filter(|&i| on[i]).collect())),
+            b" " if multi => on[at] = !on[at],
+            b"a" if multi => {
+                let all = on.iter().all(|t| *t);
+                on.iter_mut().for_each(|t| *t = !all);
+            }
+            b"\n" | b"\r" => break Ok(Some(if multi { (0..rows.len()).filter(|&i| on[i]).collect() } else { vec![at] })),
             b"q" | b"\x03" => break Ok(None),
             _ => {}
         }
@@ -547,28 +558,141 @@ fn checklist(rows: &[String]) -> io::Result<Option<Vec<usize>>> {
     result
 }
 
-fn pick(home: &Path, dry: bool) -> Result<(), String> {
-    if !io::stdin().is_terminal() {
-        return Err("run `safesweep scan` here; the picker needs a terminal".into());
-    }
-    println!("Scanning...");
+fn choose(title: &str, options: &[&str]) -> Result<Option<usize>, String> {
+    let rows: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+    Ok(select(title, &rows, false).map_err(|e| e.to_string())?.map(|v| v[0]))
+}
+
+fn tick(title: &str, rows: &[String]) -> Result<Vec<usize>, String> {
+    Ok(select(title, rows, true).map_err(|e| e.to_string())?.unwrap_or_default())
+}
+
+/// Keeps a result on screen until the user is ready.
+fn pause() {
+    print!("\nPress any key to go back to the menu.");
+    io::stdout().flush().ok();
+    stty(&["-icanon", "-echo", "min", "1"]);
+    let _ = io::stdin().read(&mut [0u8; 8]);
+    stty(&["icanon", "echo"]);
+}
+
+fn item_row(i: &Item) -> String {
+    format!("{:>9}  {:<6} {}", human(i.size), tier_name(i.tier), i.name.chars().take(55).collect::<String>())
+}
+
+/// Scan and return what may still be deleted.
+fn deletable(home: &Path) -> (Vec<Item>, Vec<usize>) {
+    println!("Scanning, this can take a few minutes...");
     let items = scan(home);
     let keep = kept(home);
-    let open: Vec<&Item> = items.iter().filter(|i| i.tier != Tier::Listed && !keep.contains(&i.id)).collect();
+    let open = (0..items.len()).filter(|&n| items[n].tier != Tier::Listed && !keep.contains(&items[n].id)).collect();
+    (items, open)
+}
+
+fn free_up(home: &Path, dry: bool) -> Result<(), String> {
+    let (items, open) = deletable(home);
     if open.is_empty() {
         println!("Nothing to clear.");
         return Ok(());
     }
-    let rows: Vec<String> = open
-        .iter()
-        .map(|i| format!("{:>9}  {:<6} {}", human(i.size), tier_name(i.tier), i.name.chars().take(55).collect::<String>()))
-        .collect();
-    let Some(picked) = checklist(&rows).map_err(|e| e.to_string())? else { return Ok(()) };
-    let ids: Vec<String> = picked.iter().map(|&i| open[i].id.clone()).collect();
+    let rows: Vec<String> = open.iter().map(|&n| item_row(&items[n])).collect();
+    let ids: Vec<String> = tick("Tick what you want to deal with.", &rows)?.iter().map(|&i| items[open[i]].id.clone()).collect();
     if ids.is_empty() {
         return Ok(());
     }
-    clean(home, &items, &ids, false, dry)
+    let picked: Vec<&Item> = ids.iter().filter_map(|id| items.iter().find(|i| &i.id == id)).collect();
+    let details: String = picked.iter().map(|i| format!("{:>9}  {}  (lose: {})\n", human(i.size), i.id, i.lose)).collect();
+    loop {
+        let title = format!("{details}\nWhat should happen to these?");
+        match choose(&title, &["Nothing, go back", "Delete them permanently", "Keep them for good", "Show them in Finder first"])? {
+            Some(1) => return clean(home, &items, &ids, true, dry),
+            Some(2) => {
+                for id in &ids {
+                    append(home, "keep", id).map_err(|e| e.to_string())?;
+                }
+                println!("Added to your keep list.");
+                return Ok(());
+            }
+            Some(3) => {
+                for i in &picked {
+                    Command::new("open").arg("-R").arg(home.join(&i.path)).status().ok();
+                }
+            }
+            _ => return Ok(()),
+        }
+    }
+}
+
+fn remove_app(home: &Path, dry: bool) -> Result<(), String> {
+    println!("Measuring apps...");
+    let list = apps();
+    let rows: Vec<String> = list.iter().map(app_row).collect();
+    match select("Which app should go?", &rows, false).map_err(|e| e.to_string())? {
+        Some(v) => uninstall(home, &list[v[0]].1, false, dry),
+        None => Ok(()),
+    }
+}
+
+fn keep_new(home: &Path) -> Result<(), String> {
+    let (items, open) = deletable(home);
+    let rows: Vec<String> = open.iter().map(|&n| item_row(&items[n])).collect();
+    for i in tick("Tick what safesweep should never delete.", &rows)? {
+        append(home, "keep", &items[open[i]].id).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn keep_menu(home: &Path) -> Result<(), String> {
+    match choose("Keep list", &["Add items", "Remove items", "Back"])? {
+        Some(0) => keep_new(home),
+        Some(1) => {
+            let mut list: Vec<String> = kept(home).into_iter().collect();
+            list.sort();
+            if list.is_empty() {
+                println!("Your keep list is empty.");
+                pause();
+                return Ok(());
+            }
+            let gone = tick("Tick what to take off the keep list.", &list)?;
+            let rest: String = list.iter().enumerate().filter(|(n, _)| !gone.contains(n)).map(|(_, id)| format!("{id}\n")).collect();
+            if gone.is_empty() {
+                return Ok(());
+            }
+            fs::write(state_file(home, "keep"), rest).map_err(|e| e.to_string())
+        }
+        _ => Ok(()),
+    }
+}
+
+fn menu(home: &Path, dry: bool) -> Result<(), String> {
+    if !io::stdin().is_terminal() {
+        return Err("run `safesweep scan` here; the menu needs a terminal".into());
+    }
+    loop {
+        let title = format!("SafeSweep{}   Free: {}", if dry { " (dry run)" } else { "" }, human(free_bytes(home).unwrap_or(0)));
+        let options = ["Free up space", "Remove an app", "Find duplicate files", "Keep list", "Quit"];
+        let result = match choose(&title, &options)? {
+            Some(0) => free_up(home, dry),
+            Some(1) => remove_app(home, dry),
+            Some(2) => {
+                println!("Comparing files...");
+                dups(home);
+                Ok(())
+            }
+            Some(3) => {
+                if let Err(e) = keep_menu(home) {
+                    println!("safesweep: {e}");
+                    pause();
+                }
+                continue;
+            }
+            _ => return Ok(()),
+        };
+        if let Err(e) = result {
+            println!("safesweep: {e}");
+        }
+        pause();
+    }
 }
 
 fn same_content(a: &Path, b: &Path) -> io::Result<bool> {
@@ -623,7 +747,7 @@ fn dups(home: &Path) {
 }
 
 const HELP: &str = "safesweep: see what fills your Mac and clear it safely
-  safesweep                          scan, then tick items with arrow keys and space
+  safesweep                          menu: arrow keys to choose, space to tick
   safesweep scan [--json]            list only, changes nothing
   safesweep clean <id>... [--dry-run] [--yes]
   safesweep keep <id>                never delete this item
@@ -642,12 +766,14 @@ fn main() {
     let home = home();
     let rest: Vec<String> = args.iter().skip(1).cloned().collect();
     let result = match args.first().map(String::as_str) {
-        None => pick(&home, dry),
+        None => menu(&home, dry),
         Some("scan") => {
             print_items(&home, &scan(&home), as_json);
             Ok(())
         }
+        Some("clean") if rest.is_empty() && io::stdin().is_terminal() => free_up(&home, dry),
         Some("clean") => clean(&home, &scan(&home), &rest, yes, dry),
+        Some("keep") if rest.is_empty() && io::stdin().is_terminal() => keep_menu(&home),
         Some("keep") if rest.len() == 1 => {
             if scan(&home).iter().any(|i| i.id == rest[0]) {
                 append(&home, "keep", &rest[0]).map_err(|e| e.to_string())
@@ -660,9 +786,10 @@ fn main() {
             Ok(())
         }
         Some("apps") => {
-            list_apps();
+            apps().iter().for_each(|a| println!("{}", app_row(a)));
             Ok(())
         }
+        Some("uninstall") if rest.is_empty() && io::stdin().is_terminal() => remove_app(&home, dry),
         Some("uninstall") if !rest.is_empty() => uninstall(&home, &rest.join(" "), yes, dry),
         _ => {
             println!("{HELP}");

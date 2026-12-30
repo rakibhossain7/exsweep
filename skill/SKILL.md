@@ -8,11 +8,18 @@ description: Find what is filling this Mac and clear it safely with the safeswee
 The tool is `~/.cargo/bin/safesweep` (installed by `install.sh` in the SafeSweep repository). You delete **only** through it.
 Never use `rm`, `mv`, `find -delete` or any other command to remove the user's files, even if asked to hurry.
 
+## Always offer choices
+The user should pick, not type. Every question, yes/no included, is a list of choices:
+- If you have a tool for asking multiple-choice questions, use it, with multi-select when more than one item is on offer.
+- Otherwise, show a numbered list and say they can reply with numbers, such as `1 3`.
+- Always include a way out: **None of these** and **Something else**.
+- Per item the choices are **Delete**, **Keep**, **Look closer**. A final confirmation is **Yes, delete** or **No**.
+
 ## Steps
 1. Before the first scan, say: folder names and sizes from the scan are sent to the company that runs this assistant.
 2. Run `~/.cargo/bin/safesweep scan --json` (read-only, may take a few minutes).
 3. Give free space, then the biggest items, at most five at a time, in plain words: what it is, size, what the user loses.
-4. For each, ask: delete, keep, or look closer? Then wait for the answer.
+4. Ask with choices (see above): which to delete, which to keep, which to look at. Then wait for the answer.
    - Look closer: read-only (`ls`, `du`, reading project scripts to learn what used it). Ask before opening any document, photo or video.
    - Keep for good: `safesweep keep <id>`.
 5. Delete only the ids the user approved: `safesweep clean <id>... --dry-run`, show it, then `safesweep clean <id>... --yes`.

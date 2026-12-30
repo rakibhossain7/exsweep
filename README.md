@@ -24,13 +24,15 @@ This builds the tool into `~/.cargo/bin/safesweep` and links the skill for Claud
 
 ## Use with an AI agent
 
-Ask it: *"My Mac is full. Use safesweep."* The agent scans, explains the biggest items a few at a time, asks what to delete or keep, and reports the real space gained.
+Ask it: *"My Mac is full. Use safesweep."* The agent scans, explains the biggest items a few at a time, offers choices you can tick or answer with a number, and reports the real space gained.
 
 ## Use on its own
 
+Type `safesweep` and pick from the menu: free up space, remove an app, find duplicates, or edit the keep list. Every yes or no is a choice, with **No** highlighted first. `clean`, `keep` and `uninstall` typed without a name open the same lists.
+
 | Command | What it does |
 |---|---|
-| `safesweep` | Scan, then tick items with the arrow keys and space. Asks before deleting. |
+| `safesweep` | A menu. Choose with the arrow keys, tick with space. No typing needed. |
 | `safesweep scan [--json]` | List only. Changes nothing. |
 | `safesweep clean <id>... --dry-run` | Show what would be deleted. |
 | `safesweep clean <id>...` | Delete those items. `--yes` skips the question. |
@@ -58,8 +60,8 @@ Ask it: *"My Mac is full. Use safesweep."* The agent scans, explains the biggest
 
 ## Tested
 
-- `cargo test`: 8 tests, all on a made-up home folder.
-- Skill run on made-up data in Claude Code, Codex and Antigravity. Gemini CLI is untested.
+- `cargo test`: 8 tests, and `python3 tests/menu.py` for the menus, all on a made-up home folder.
+- Skill run on made-up data in Claude Code, Codex and Antigravity. The author also checked it in Codex and Gemini.
 
 ## Credits
 
@@ -74,7 +76,6 @@ Ideas borrowed, no code copied:
 
 ## To do
 
-- [ ] Run the skill in Gemini CLI.
 - [ ] Add more cache locations (suggestions welcome).
 - [ ] Ready-made binary, so Rust is not needed.
 - [ ] Demo video.

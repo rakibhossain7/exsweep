@@ -4,13 +4,23 @@
 
 SafeSweep finds what is filling your Mac, says what each item is and what you lose if it goes, and deletes only what you approve. It is a small Rust tool plus a skill that lets an AI coding agent walk you through it.
 
-**macOS only.**
+**macOS only.** Made for people who already use AI coding tools, such as Claude Code or Codex. Their Macs fill up with models, package caches and virtual machines that ordinary cleaners miss.
+
+## Quick start
+
+Paste this into Claude Code:
+
+```text
+Install SafeSweep from https://github.com/rakibhossain7/safesweep (check the code first, and install Rust if I don't have it).
+```
+
+Then, in a new chat, say: **My Mac is full. Use safesweep.**
 
 ## Why
 
 A cleaner app offered to free only 3 to 5 GB on a nearly full Mac. Much of the rest was developer and AI folders (package caches, downloaded models), and deciding about them needs an explanation, not a "Clean" button.
 
-## Install
+## Install by hand
 
 Needs [Rust](https://rustup.rs).
 
@@ -70,7 +80,7 @@ No virus scanner: a home-made one gives false comfort. No "speed booster" or mem
 ## Tested
 
 - `cargo test`: 11 tests, and `python3 tests/menu.py` for the menus, all on a made-up home folder.
-- Skill run on made-up data in Claude Code, Codex and Antigravity. The author also checked it in Codex and Gemini.
+- Skill run on made-up data in Claude Code, Codex and Antigravity. The author also used it in Codex. **The Gemini app is not supported:** it can only see the folders you connect to it, so the scan misses most of the Mac.
 
 ## Credits
 

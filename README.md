@@ -8,7 +8,7 @@ SafeSweep finds what is filling your Mac, says what each item is and what you lo
 
 ## Quick start
 
-Paste this link into Claude Code, Codex or Gemini CLI (not yet tested):
+Paste this link into Claude Code, Codex or Antigravity:
 
 ```text
 https://github.com/rakibhossain7/safesweep  Set this up and clean my Mac.

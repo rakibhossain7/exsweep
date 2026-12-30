@@ -28,7 +28,7 @@ Ask it: *"My Mac is full. Use safesweep."* The agent scans, explains the biggest
 
 ## Use on its own
 
-Type `safesweep` and pick from the menu: free up space, remove an app, find duplicates, or edit the keep list. Every yes or no is a choice, with **No** highlighted first. `clean`, `keep` and `uninstall` typed without a name open the same lists.
+Type `safesweep` and pick from the menu: free up space, deep clean, leftovers, empty folders, apps, security and updates, duplicates, or the keep list. Every yes or no is a choice, with **No** highlighted first. `clean`, `keep` and `uninstall` typed without a name open the same lists.
 
 | Command | What it does |
 |---|---|
@@ -36,8 +36,13 @@ Type `safesweep` and pick from the menu: free up space, remove an app, find dupl
 | `safesweep scan [--json]` | List only. Changes nothing. |
 | `safesweep clean <id>... --dry-run` | Show what would be deleted. |
 | `safesweep clean <id>...` | Delete those items. `--yes` skips the question. |
-| `safesweep keep <id>` | Never delete this item. |
+| `safesweep keep <id>` | `clean` never deletes this item. |
 | `safesweep apps` | Apps by size and last opened. |
+| `safesweep scan --deep` | Also app caches, logs, installer files and device backups (backups are listed only). |
+| `safesweep leftovers` | Library folders of apps that are no longer found. A guess; moved to Trash only. |
+| `safesweep empty` | Empty folders in Downloads, Documents and Desktop. Moved to Trash. |
+| `safesweep check` | Disk encryption, firewall, Gatekeeper, startup items, waiting updates. Changes nothing. |
+| `safesweep install <tool>...` | A few well-known free tools, through Homebrew. |
 | `safesweep uninstall <name>` | Move an app and its leftovers to the Trash. Read the list first: an app's folders can hold documents you made in it. |
 | `safesweep dups` | Files with identical content. Lists only. |
 
@@ -49,18 +54,22 @@ Type `safesweep` and pick from the menu: free up space, remove an app, find dupl
 | review (you lose something) | Hugging Face models, `node_modules` and Rust `target` folders, cargo crates, Claude Cowork virtual machine, Trash | Yes, when named |
 | listed (yours or unknown) | Large files and folders, Anaconda, Miniconda | Never |
 
+## Not included, on purpose
+
+No virus scanner: a home-made one gives false comfort. No "speed booster" or memory cleaner: macOS manages memory itself.
+
 ## Safety, and its limits
 
 - `clean` takes item ids, never file paths. A link that leads somewhere else is not followed.
-- **`clean` deletes permanently.** Only `uninstall` uses the Trash.
+- **`clean` deletes permanently**, except installer files, which go to the Trash. `uninstall`, `leftovers` and `empty` use the Trash.
 - History is written to `~/.safesweep/history.log`; your keep list is `~/.safesweep/keep`.
-- The tool makes no network calls of its own. When it runs `uv cache clean`, `uv` does that step.
+- Scanning and cleaning stay on your Mac. `check` asks Apple and Homebrew about updates, and `install` downloads through Homebrew.
 - **With an AI agent, folder names and sizes from the scan are sent to the company that runs the agent.**
 - An agent with terminal access could ignore the skill and delete files itself. The tool cannot prevent that.
 
 ## Tested
 
-- `cargo test`: 8 tests, and `python3 tests/menu.py` for the menus, all on a made-up home folder.
+- `cargo test`: 11 tests, and `python3 tests/menu.py` for the menus, all on a made-up home folder.
 - Skill run on made-up data in Claude Code, Codex and Antigravity. The author also checked it in Codex and Gemini.
 
 ## Credits

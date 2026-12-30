@@ -31,6 +31,18 @@ The user should pick, not type. Every question, yes/no included, is a list of ch
 - `listed` items are never deleted. The user handles those in Finder.
 - Say what you don't know. A folder's name is not proof of what it holds.
 
+## More jobs
+Offer these as choices too. Add `</dev/null` to every command without `--yes` here and under Apps, so it lists instead of opening a menu. Put paths in quotes.
+| The user wants | Run |
+|---|---|
+| A deep clean | `safesweep scan --deep --json`, then `clean` as above |
+| Leftovers of removed apps | `safesweep leftovers`, show the list, then `safesweep leftovers <path>... --yes` for the ones they picked |
+| Empty folders | `safesweep empty`, then `safesweep empty <path>... --yes` |
+| Security and updates | `safesweep check` (changes nothing). The user turns settings on and installs updates |
+| Useful free tools | `safesweep install <name>... --yes`, only names the tool accepts, only after a yes |
+
+Leftovers are a guess: say so, and offer to look inside first. There is no virus scanner or "speed booster"; say that plainly if asked.
+
 ## Apps
 `safesweep apps` lists apps by size. For removal, run `safesweep uninstall <name>` without `--yes`: it lists the app and
 its leftovers, then refuses. Show that list, warn that the app's folders can hold documents the user made in it, get a yes, then add `--yes`. It moves them to Trash.

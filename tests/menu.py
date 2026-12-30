@@ -43,6 +43,10 @@ assert there and "Dry run" in out, out
 # typed command: yes/no is a menu, No first
 assert run(["clean", "npm"], [ENTER])[0]
 assert not run(["clean", "npm"], [DOWN, ENTER])[0]
+# the menu has every section, and Deep clean runs
+out = run([], [DOWN, ENTER, b"q"])[2]
+assert all(w in out for w in ["Deep clean", "Leftovers", "Empty folders", "Apps", "Security"]), out
+assert "Tick what you want" in out, out
 # q leaves without touching anything
 assert run(["clean"], [SPACE, b"q"])[0]
 print("menu checks passed")

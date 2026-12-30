@@ -150,3 +150,48 @@ fn only_cargo_targets_and_known_keep_ids() {
     assert!(!run(&h, &["keep", "typo"]).0);
     assert!(run(&h, &["keep", "project:Projects/real/target"]).0);
 }
+
+#[test]
+fn leftovers_and_empty_folders_go_to_trash_and_only_from_the_list() {
+    let h = home("tidy");
+    let plist = h.join("Applications/Demo.app/Contents/Info.plist");
+    fs::create_dir_all(plist.parent().unwrap()).unwrap();
+    fs::write(&plist, "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.demo</string></dict></plist>").unwrap();
+    put(&h.join("Library/Caches/com.gone.old/a"));
+    put(&h.join("Library/Caches/com.example.helper/a")); // same maker as an installed app
+    put(&h.join("Documents/mine/a"));
+    fs::create_dir_all(h.join("Documents/nothing")).unwrap();
+    let (_, out) = run(&h, &["leftovers"]);
+    assert!(out.contains("com.gone.old") && !out.contains("com.example.helper"), "{out}");
+    let mine = h.join("Documents/mine");
+    assert!(!run(&h, &["empty", mine.to_str().unwrap(), "--yes"]).0);
+    let gone = h.join("Library/Caches/com.gone.old");
+    let empty = h.join("Documents/nothing");
+    assert!(!run(&h, &["leftovers", gone.to_str().unwrap()]).0); // no --yes
+    assert!(run(&h, &["leftovers", gone.to_str().unwrap(), "--yes"]).0);
+    assert!(run(&h, &["empty", empty.to_str().unwrap(), "--yes"]).0);
+    assert!(mine.exists() && !gone.exists() && !empty.exists());
+    assert_eq!(h.join(".Trash").read_dir().unwrap().count(), 2);
+}
+
+#[test]
+fn deep_items_and_tool_list() {
+    let h = home("deep");
+    put(&h.join("Downloads/setup.dmg"));
+    let (_, plain) = run(&h, &["scan", "--json"]);
+    let (_, deep) = run(&h, &["scan", "--deep", "--json"]);
+    assert!(!plain.contains("installer:") && deep.contains("installer:Downloads/setup.dmg"), "{deep}");
+    assert!(run(&h, &["clean", "installer:Downloads/setup.dmg", "--yes"]).0);
+    assert!(!h.join("Downloads/setup.dmg").exists() && h.join(".Trash").read_dir().unwrap().count() == 1);
+    assert!(!run(&h, &["install", "something-else", "--yes"]).0);
+}
+
+#[test]
+fn emptying_trash_never_takes_what_this_run_moves_there() {
+    let h = home("order");
+    put(&h.join("Downloads/setup.dmg"));
+    put(&h.join(".Trash/old"));
+    assert!(run(&h, &["clean", "installer:Downloads/setup.dmg", "trash", "--yes"]).0);
+    assert!(!h.join(".Trash/old").exists());
+    assert_eq!(h.join(".Trash").read_dir().unwrap().count(), 1);
+}
